@@ -163,6 +163,7 @@ function btg.InitializeControls( )
 
     for i, _ in pairs(btgData.buffs) do
         local frame = wm:CreateControlFromVirtual("btgFrame" .. i, btgUI, "btgFrame")
+        frame:SetMouseEnabled(btg.savedVars.unlockUI)
 
         frame:SetHandler("OnMoveStop", function() btg.OnMoveStop(i, frame) end)
 
@@ -196,6 +197,14 @@ function btg.InitializeControls( )
         frame:SetAnchor(TOPLEFT, GuiRoot, TOPLEFT, btg.savedVars.framePositions[i].left, btg.savedVars.framePositions[i].top)
 
         btg.fragments[i] = ZO_HUDFadeSceneFragment:New(frame)
+    end
+end
+
+function btg.LockOrUnlockUI()
+    local unlocked = btg.savedVars.unlockUI
+    for i, frame in ipairs(btg.frames) do
+        local control = frame.frame
+        control:SetMouseEnabled(unlocked)
     end
 end
 

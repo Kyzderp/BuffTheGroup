@@ -183,6 +183,7 @@ btg = {
 
     defaults = {
         enabled = true,
+        unlockUI = true,
         gradientMode = true,
         showOnlyDPS = false,
         singleColumnMode = false,

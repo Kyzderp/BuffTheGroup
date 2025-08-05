@@ -31,6 +31,19 @@ function btg.buildMenu()
         },
         {
             type = "checkbox",
+            name = "Unlock UI",
+            tooltip = "Unlock the UI for moving",
+            default = btg.defaults.unlockUI,
+            getFunc = function()
+                return btg.savedVars.unlockUI
+            end,
+            setFunc = function(value)
+                btg.savedVars.unlockUI = value
+                btg.LockOrUnlockUI()
+            end,
+        },
+        {
+            type = "checkbox",
             name = "Show Only DPS",
             tooltip = "Shows only players marked as DPS in the BTG group frames",
             default = btg.defaults.showOnlyDPS,
