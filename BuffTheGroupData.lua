@@ -178,7 +178,7 @@ btgData = {
 
 btg = {
     name = "BuffTheGroup",
-    version = "3.5.0",
+    version = "3.5.1",
     variableVersion = 4,
 
     defaults = {
