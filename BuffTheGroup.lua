@@ -3,7 +3,7 @@ function btg.OnAddOnLoaded( eventCode, addonName )
 
 	EVENT_MANAGER:UnregisterForEvent(btg.name, EVENT_ADD_ON_LOADED)
 
-	btg.savedVars = ZO_SavedVars:NewAccountWide("BuffTheGroupSavedVariables", btg.variableVersion, nil, btg.defaults, nil, GetWorldName())
+	btg.savedVars = ZO_SavedVars:NewCharacterIdSettings("BuffTheGroupSavedVariables", btg.variableVersion, nil, btg.defaults, nil, GetWorldName())
 	btg.InitializeControls()
 	SLASH_COMMANDS["/btg"] = btg.HandleCommandInput
 	SLASH_COMMANDS["/btgrefresh"] = btg.CheckActivation
@@ -220,21 +220,19 @@ function btg.Reset( )
 	for j = 1, GROUP_SIZE_MAX do
 		if (j <= btg.groupSize or j == 1 and btg.groupSize == 0) then
 			local unitTag = (j == 1 and btg.groupSize == 0) and "player" or GetGroupUnitTagByIndex(j)
-			if (unitTag) then
-				if (not btg.savedVars.showOnlyDPS or GetGroupMemberSelectedRole(unitTag) == LFG_ROLE_DPS) then
-					btg.units[unitTag] = {
-						panelId = panelIndex,
-						self = AreUnitsEqual("player", unitTag),
-						buffs = {},
+			if (not btg.savedVars.showOnlyDPS or GetGroupMemberSelectedRole(unitTag) == LFG_ROLE_DPS) then
+				btg.units[unitTag] = {
+					panelId = panelIndex,
+					self = AreUnitsEqual("player", unitTag),
+					buffs = {},
+				}
+				panelIndex = panelIndex + 1
+				for i, _ in pairs(btgData.buffs) do
+					btg.units[unitTag].buffs[i] = {
+						hasBuff = false,
+						endTime = 0,
+						buffDuration = 0,
 					}
-					panelIndex = panelIndex + 1
-					for i, _ in pairs(btgData.buffs) do
-						btg.units[unitTag].buffs[i] = {
-							hasBuff = false,
-							endTime = 0,
-							buffDuration = 0,
-						}
-					end
 				end
 			end
 		end
@@ -275,7 +273,6 @@ end
 
 function btg.UpdateStatus( buffIndex, unitTag )
 	local unit = btg.units[unitTag]
-	if (not unit or not unit.buffs) then return end
 	local buffData = unit.buffs[buffIndex]
 	local panel = btg.frames[buffIndex].panels[unit.panelId]
 	local now = GetFrameTimeMilliseconds() / 1000

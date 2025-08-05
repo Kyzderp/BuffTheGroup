@@ -69,6 +69,7 @@ btgData = {
 		[1263] = 0, -- Rockgrove
 		[1344] = 0, -- Dreadsail Reef
 		[1427] = 0, -- Sanity's Edge
+		[1478] = 0, -- Lucent Citadel
 		
 	},
 
@@ -171,7 +172,7 @@ btgData = {
 
 btg = {
 	name = "BuffTheGroup",
-	version = "3.4.0",
+	version = "3.5.0",
 	variableVersion = 4,
 
 	defaults = {

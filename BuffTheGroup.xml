@@ -25,8 +25,8 @@
 		<TopLevelControl name="btgFrame" resizeToFitDescendents="true" mouseEnabled="true" movable="true" clampedToScreen="true" hidden="true" virtual="true">
 			<Controls>
 				<Texture name="$(parent)Icon">
-					<Anchor point="TOPRIGHT" relativeTo="$(parent)" relativePoint="TOPLEFT" />
-					<Dimensions x="24" y="24"/>
+					<Anchor point="BOTTOM" relativeTo="$(parent)" relativePoint="TOP" />
+					<Dimensions x="36" y="36"/>
 				</Texture>
 			</Controls>
 			<Controls>
