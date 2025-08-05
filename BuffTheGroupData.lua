@@ -50,7 +50,13 @@ btgData = {
         [1360] = 0, -- Earthen Root Enclave
         [1361] = 0, -- Graven Deep
         [1389] = 0, -- Bal Sunnar
-        [1390] = 0, -- Scrivner's Hall
+        [1390] = 0, -- Scrivener's Hall
+        [1470] = 0, -- Oathsworn Pit
+        [1471] = 0, -- Bedlam Veil
+        [1496] = 0, -- Exiled Redoubt
+        [1497] = 0, -- Lep Seclusa
+        [1551] = 0, -- Naj-Caldeesh
+        [1552] = 0, -- Black Gem Foundry
 
         -- ARENAS
         [ 635] = 0, -- Dragonstar Arena
@@ -70,7 +76,7 @@ btgData = {
         [1344] = 0, -- Dreadsail Reef
         [1427] = 0, -- Sanity's Edge
         [1478] = 0, -- Lucent Citadel
-        
+        [1548] = 0, -- Ossein Cage
     },
 
     --- better to use effect names since one effect can come from many IDs (e.g. Major Slayer: Lokk, MA, WM)

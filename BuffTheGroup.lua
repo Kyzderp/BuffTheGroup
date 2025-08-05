@@ -4,6 +4,7 @@ function btg.OnAddOnLoaded( eventCode, addonName )
     EVENT_MANAGER:UnregisterForEvent(btg.name, EVENT_ADD_ON_LOADED)
 
     btg.savedVars = ZO_SavedVars:NewCharacterIdSettings("BuffTheGroupSavedVariables", btg.variableVersion, nil, btg.defaults, nil, GetWorldName())
+    -- btg.savedVars = ZO_SavedVars:NewAccountWide("BuffTheGroupSavedVariables", btg.variableVersion, nil, btg.defaults, nil, GetWorldName())
     btg.InitializeControls()
     SLASH_COMMANDS["/btg"] = btg.HandleCommandInput
     SLASH_COMMANDS["/btgrefresh"] = btg.CheckActivation
