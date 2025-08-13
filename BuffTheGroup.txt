@@ -12,8 +12,8 @@
 ## SavedVariables: BuffTheGroupSavedVariables
 ## DependsOn: LibAddonMenu-2.0>=40
 
+BuffTheGroup.xml
 BuffTheGroupUtil.lua
 BuffTheGroupData.lua
 BuffTheGroup.lua
 BuffTheGroupMenu.lua
-BuffTheGroup.xml

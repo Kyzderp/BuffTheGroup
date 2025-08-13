@@ -1,9 +1,9 @@
-function btg.OnAddOnLoaded( eventCode, addonName )
+function btg.OnAddOnLoaded(eventCode, addonName)
     if (addonName ~= btg.name) then return end
 
     EVENT_MANAGER:UnregisterForEvent(btg.name, EVENT_ADD_ON_LOADED)
 
-    btg.savedVars = ZO_SavedVars:NewCharacterIdSettings("BuffTheGroupSavedVariables", btg.variableVersion, nil, btg.defaults, nil, GetWorldName())
+    btg.savedVars = ZO_SavedVars:NewCharacterIdSettings("BuffTheGroupSavedVariables", btg.variableVersion, nil, btg.defaults, GetWorldName())
     -- btg.savedVars = ZO_SavedVars:NewAccountWide("BuffTheGroupSavedVariables", btg.variableVersion, nil, btg.defaults, nil, GetWorldName())
     btg.InitializeControls()
     SLASH_COMMANDS["/btg"] = btg.HandleCommandInput
@@ -15,13 +15,12 @@ function btg.OnAddOnLoaded( eventCode, addonName )
 end
 
 function btg.HandleCommandInput(args)
-    
     btg.savedVars.enabled = not btg.savedVars.enabled
     CHAT_SYSTEM:AddMessage("[BTG] " .. (btg.savedVars.enabled and "Enabled" or "Disabled"))
     btg.CheckActivation()
 end
 
-function btg.CheckActivation( eventCode )
+function btg.CheckActivation(eventCode)
     -- Check wiki.esoui.com/AvA_Zone_Detection if we want to enable this for PvP
     local zoneId = GetZoneId(GetUnitZoneIndex("player"))
     if (((btgData.zones[zoneId] and GetGroupSize() > 1) or btg.debug) and btg.savedVars.enabled) then
@@ -34,14 +33,14 @@ function btg.CheckActivation( eventCode )
             EVENT_MANAGER:RegisterForEvent(btg.name, EVENT_GROUP_MEMBER_ROLE_CHANGED, btg.GroupMemberRoleChanged)
             EVENT_MANAGER:RegisterForEvent(btg.name, EVENT_GROUP_SUPPORT_RANGE_UPDATE, btg.GroupSupportRangeUpdate)
             EVENT_MANAGER:RegisterForEvent(btg.name, EVENT_EFFECT_CHANGED, btg.EffectChanged)
-            EVENT_MANAGER:RegisterForUpdate(btg.name.."Cycle", 100, btg.refreshUI)
+            EVENT_MANAGER:RegisterForUpdate(btg.name .. "Cycle", 100, btg.refreshUI)
 
-            if(not btg.debug) then
+            if (not btg.debug) then
                 EVENT_MANAGER:AddFilterForEvent(btg.name, EVENT_EFFECT_CHANGED, REGISTER_FILTER_UNIT_TAG_PREFIX, "group")
             end
         end
         for index, fragment in pairs(btg.fragments) do
-            if(btg.savedVars.trackedBuffs[index]) then
+            if (btg.savedVars.trackedBuffs[index]) then
                 SCENE_MANAGER:GetScene("hud"):AddFragment(fragment)
                 SCENE_MANAGER:GetScene("hudui"):AddFragment(fragment)
             else
@@ -71,21 +70,24 @@ function btg.CheckActivation( eventCode )
     end
 end
 
-function btg.GroupUpdate( eventCode )
+function btg.GroupUpdate(eventCode)
     zo_callLater(btg.CheckActivation, 500)
 end
 
-function btg.GroupMemberRoleChanged( eventCode, unitTag, newRole )
+function btg.GroupMemberRoleChanged(eventCode, unitTag, newRole)
     local unit = btg.units[unitTag]
     if (unit) then
         for i, _ in pairs(btgData.buffs) do
-            btg.frames[i].panels[unit.panelId].role:SetTexture(btgData.roleIcons[newRole])
+            local panelWrapper = btg.frames[i].panels[unit.panelId]
+            if panelWrapper then
+                panelWrapper.role:SetTexture(btgData.roleIcons[newRole])
+            end
             zo_callLater(btg.CheckActivation, 500)
         end
     end
 end
 
-function btg.GroupSupportRangeUpdate( eventCode, unitTag, status )
+function btg.GroupSupportRangeUpdate(eventCode, unitTag, status)
     if (btg.units[unitTag]) then
         for i, _ in pairs(btgData.buffs) do
             btg.UpdateRange(i, btg.units[unitTag].panelId, status)
@@ -99,11 +101,11 @@ function btg.refreshUI()
         local minBuffDuration = 999
         local minBuffEndTime
         for unitTag, unit in pairs(btg.units) do
-            if(btg.savedVars.minimalMode) then
-                local buffData = unit.buffs[i]  
-                if(buffData and buffData.hasBuff) then
+            if (btg.savedVars.minimalMode) then
+                local buffData = unit.buffs[i]
+                if (buffData and buffData.hasBuff) then
                     unitsWithBuff = unitsWithBuff + 1
-                    if ( minBuffDuration > buffData.buffDuration ) then
+                    if (minBuffDuration > buffData.buffDuration) then
                         minBuffDuration = buffData.buffDuration
                         minBuffEndTime = buffData.endTime
                     end
@@ -112,40 +114,43 @@ function btg.refreshUI()
                 btg.UpdateStatus(i, unitTag)
             end
         end
-        if(btg.savedVars.minimalMode) then
+        if (btg.savedVars.minimalMode) then
             btg.UpdatePercent(i, unitsWithBuff, minBuffDuration, minBuffEndTime)
         end
     end
 end
 
-function btg.EffectChanged( eventCode, changeType, effectSlot, effectName, unitTag, beginTime, endTime, stackCount, iconName, buffType, effectType, abilityType, statusEffectType, unitName, unitId, abilityId, sourceType )
+function btg.EffectChanged(eventCode, changeType, effectSlot, effectName, unitTag, beginTime, endTime, stackCount, iconName, buffType, effectType, abilityType, statusEffectType, unitName, unitId, abilityId, sourceType)
     for index, buffId in pairs(btgData.buffs) do
         if (btg.savedVars.trackedBuffs[index]) then
-            if (buffId == abilityId and btg.units[unitTag]) then
+            local nameMatches = (zo_strformat(SI_ABILITY_NAME, effectName) == btgData.buffNames[index])
+            local idMatches = (buffId == abilityId)
+            local iconMatches = (iconName ~= nil and iconName ~= "" and btgData.buffIcons[index] ~= nil and iconName == btgData.buffIcons[index])
+            if ((idMatches or nameMatches or iconMatches) and btg.units[unitTag]) then
                 if index < 1000 then
                     if (changeType == EFFECT_RESULT_FADED) then
                         btg.units[unitTag].buffs[index].hasBuff = false
                         btg.units[unitTag].buffs[index].endTime = 0
-                    elseif ((changeType == EFFECT_RESULT_GAINED or changeType == EFFECT_RESULT_UPDATED) and (beginTime == 0 or endTime == 0 or beginTime == endTime)) then -- gained permanent (or decaying) effect 
+                    elseif ((changeType == EFFECT_RESULT_GAINED or changeType == EFFECT_RESULT_UPDATED) and (beginTime == 0 or endTime == 0 or beginTime == endTime)) then -- gained permanent (or decaying) effect
                         btg.units[unitTag].buffs[index].hasBuff = true
                         btg.units[unitTag].buffs[index].endTime = -1
                         btg.units[unitTag].buffs[index].buffDuration = -1
                     else
                         btg.units[unitTag].buffs[index].hasBuff = true
                         btg.units[unitTag].buffs[index].endTime = endTime
-                        btg.units[unitTag].buffs[index].buffDuration = endTime - beginTime
+                        btg.units[unitTag].buffs[index].buffDuration = (endTime > 0 and beginTime > 0) and (endTime - beginTime) or (GetAbilityDuration(abilityId) / 1000)
                     end
                 else
                     -- is a decaying buff being tracked
-                    if(changeType == EFFECT_RESULT_GAINED) then
+                    if     (changeType == EFFECT_RESULT_GAINED) then
                         btg.units[unitTag].buffs[index].hasBuff = true
                         btg.units[unitTag].buffs[index].endTime = -1
                         btg.units[unitTag].buffs[index].buffDuration = -1
                     elseif (changeType == EFFECT_RESULT_FADED) then
                         local cooldownId = btgData.buffDecayedIDs[index]
                         btg.units[unitTag].buffs[index].hasBuff = true
-                        btg.units[unitTag].buffs[index].endTime = GetGameTimeMilliseconds()/1000 + GetAbilityDuration(cooldownId)/1000 - GetAbilityDuration(abilityId)/1000
-                        btg.units[unitTag].buffs[index].buffDuration = GetAbilityDuration(cooldownId)/1000
+                        btg.units[unitTag].buffs[index].endTime = GetGameTimeMilliseconds() / 1000 + GetAbilityDuration(cooldownId) / 1000 - GetAbilityDuration(abilityId) / 1000
+                        btg.units[unitTag].buffs[index].buffDuration = GetAbilityDuration(cooldownId) / 1000
                     end
                 end
             end
@@ -158,40 +163,49 @@ function btg.OnMoveStop(i, frame)
     btg.savedVars.framePositions[i].top = frame:GetTop()
 end
 
-function btg.InitializeControls( )
+function btg.InitializeControls()
     local wm = GetWindowManager()
 
     for i, _ in pairs(btgData.buffs) do
-        local frame = wm:CreateControlFromVirtual("btgFrame" .. i, btgUI, "btgFrame")
+        local frame = wm:CreateControlFromVirtual("btgFrame" .. i, nil, "btgFrame")
         frame:SetMouseEnabled(btg.savedVars.unlockUI)
 
-        frame:SetHandler("OnMoveStop", function() btg.OnMoveStop(i, frame) end)
+        frame:SetHandler("OnMoveStop", function () btg.OnMoveStop(i, frame) end)
 
-        btg.frames[i] = {
+        btg.frames[i] =
+        {
             frame = frame,
             panels = {},
         }
-        
-        _G["btgFrame"..i.."MinimalBackdrop"]:SetEdgeColor(0, 0, 0, 0)
-        _G["btgFrame"..i.."MinimalBackdrop"]:SetCenterColor(0, 0, 0, 0.5)
 
+        -- Minimal mode backdrop styling
+        _G["btgFrame" .. i .. "MinimalBackdrop"]:SetEdgeColor(0, 0, 0, 0)
+        _G["btgFrame" .. i .. "MinimalBackdrop"]:SetCenterColor(0, 0, 0, 0.5)
 
-        for j = 1, GROUP_SIZE_MAX do
-            local panel = wm:CreateControlFromVirtual("btgPanel" .. i .. "_" .. j, frame, "btgPanel")
-
-            btg.frames[i].panels[j] = {
-                panel = panel,
-                bg = panel:GetNamedChild("Backdrop"),
-                name = panel:GetNamedChild("Name"),
-                role = panel:GetNamedChild("Role"),
-                stat = panel:GetNamedChild("Stat"),
-            }
-
-            btg.frames[i].panels[j].bg:SetEdgeColor(0, 0, 0, 0)
-            btg.frames[i].panels[j].bg:SetCenterColor(0, 0, 0, 0.5)
-            btg.frames[i].panels[j].stat:SetColor(1, 1, 1, 1)
-            btg.frames[i].panels[j].stat:SetText("0")
+        -- Create a pooled control set for this buff's panels
+        local function factory(pool)
+            -- Create a uniquely named control per buff to avoid cross-pool name collisions
+            local control = ZO_ObjectPool_CreateNamedControl("btgPanel" .. i .. "_", "btgPanel", pool, frame)
+            -- cache common children
+            control.bg = control:GetNamedChild("Backdrop")
+            control.name = control:GetNamedChild("Name")
+            control.role = control:GetNamedChild("Role")
+            control.stat = control:GetNamedChild("Stat")
+            -- default styling
+            control.bg:SetEdgeColor(0, 0, 0, 0)
+            control.bg:SetCenterColor(0, 0, 0, 0.5)
+            control.stat:SetColor(1, 1, 1, 1)
+            control.stat:SetText("0")
+            control:SetHidden(true)
+            return control
         end
+
+        local function reset(control)
+            control:ClearAnchors()
+            control:SetHidden(true)
+        end
+
+        btg.frames[i].panelPool = ZO_ObjectPool:New(factory, reset)
 
         frame:ClearAnchors()
         frame:SetAnchor(TOPLEFT, GuiRoot, TOPLEFT, btg.savedVars.framePositions[i].left, btg.savedVars.framePositions[i].top)
@@ -208,22 +222,22 @@ function btg.LockOrUnlockUI()
     end
 end
 
-function btg.Reset( )
-
+function btg.Reset()
+    -- Release all pooled panels and clear current panel references
     for i, _ in pairs(btgData.buffs) do
-        for j = 1, GROUP_SIZE_MAX do
-            btg.frames[i].panels[j].panel:ClearAnchors()
-            btg.frames[i].panels[j].panel:SetHidden(true)
+        if btg.frames[i].panelPool then
+            btg.frames[i].panelPool:ReleaseAllObjects()
         end
+        btg.frames[i].panels = {}
     end
 
     btg.groupSize = GetGroupSize()
     btg.units = {}
-    
+
     for i, _ in pairs(btgData.buffs) do
-        _G["btgFrame"..i.."Icon"]:SetTexture(btgData.buffIcons[i])
-        _G["btgFrame"..i.."MinimalBackdrop"]:SetHidden(not btg.savedVars.minimalMode)
-        _G["btgFrame"..i.."Percent"]:SetHidden(not btg.savedVars.minimalMode)
+        _G["btgFrame" .. i .. "Icon"]:SetTexture(btgData.buffIcons[i])
+        _G["btgFrame" .. i .. "MinimalBackdrop"]:SetHidden(not btg.savedVars.minimalMode)
+        _G["btgFrame" .. i .. "Percent"]:SetHidden(not btg.savedVars.minimalMode)
     end
 
     local panelIndex = 1
@@ -232,14 +246,16 @@ function btg.Reset( )
             local unitTag = (j == 1 and btg.groupSize == 0) and "player" or GetGroupUnitTagByIndex(j)
             if (unitTag) then
                 if (not btg.savedVars.showOnlyDPS or GetGroupMemberSelectedRole(unitTag) == LFG_ROLE_DPS) then
-                    btg.units[unitTag] = {
+                    btg.units[unitTag] =
+                    {
                         panelId = panelIndex,
                         self = AreUnitsEqual("player", unitTag),
                         buffs = {},
                     }
                     panelIndex = panelIndex + 1
                     for i, _ in pairs(btgData.buffs) do
-                        btg.units[unitTag].buffs[i] = {
+                        btg.units[unitTag].buffs[i] =
+                        {
                             hasBuff = false,
                             endTime = 0,
                             buffDuration = 0,
@@ -251,45 +267,58 @@ function btg.Reset( )
     end
 
     for i, _ in pairs(btgData.buffs) do
-        panelIndex = 1
-        for j = 1, GROUP_SIZE_MAX do
-            local soloPanel = j == 1 and btg.groupSize == 0
-            local unitTag = (soloPanel) and "player" or GetGroupUnitTagByIndex(j)
-            if (not btg.savedVars.showOnlyDPS or GetGroupMemberSelectedRole(unitTag) == LFG_ROLE_DPS) then
-                if (j <= btg.groupSize or soloPanel) then
+        if not btg.savedVars.minimalMode then
+            panelIndex = 1
+            for j = 1, GROUP_SIZE_MAX do
+                local soloPanel = j == 1 and btg.groupSize == 0
+                local unitTag = (soloPanel) and "player" or GetGroupUnitTagByIndex(j)
+                if (not btg.savedVars.showOnlyDPS or GetGroupMemberSelectedRole(unitTag) == LFG_ROLE_DPS) then
+                    if (j <= btg.groupSize or soloPanel) then
+                        -- Acquire a panel from the pool
+                        local control = btg.frames[i].panelPool:AcquireObject()
+                        local panelWrapper =
+                        {
+                            panel = control,
+                            bg = control.bg,
+                            name = control.name,
+                            role = control.role,
+                            stat = control.stat,
+                        }
+                        btg.frames[i].panels[panelIndex] = panelWrapper
 
-                    btg.frames[i].panels[panelIndex].name:SetText(GetUnitDisplayName(unitTag))
-                    btg.frames[i].panels[panelIndex].role:SetTexture(btgData.roleIcons[GetGroupMemberSelectedRole(unitTag)])
+                        panelWrapper.name:SetText(GetUnitDisplayName(unitTag))
+                        panelWrapper.role:SetTexture(btgData.roleIcons[GetGroupMemberSelectedRole(unitTag)])
 
-                    btg.UpdateStatus(i, unitTag)
-                    btg.UpdateRange(i, panelIndex, IsUnitInGroupSupportRange(unitTag))
+                        -- Positioning
+                        if (panelIndex == 1) then
+                            panelWrapper.panel:SetAnchor(TOPLEFT, btg.frames[i].frame, TOPLEFT, 0, 0)
+                        elseif (panelIndex <= btg.savedVars.maxRows) then
+                            panelWrapper.panel:SetAnchor(TOPLEFT, btg.frames[i].panels[panelIndex - 1].panel, BOTTOMLEFT, 0, 0)
+                        else
+                            panelWrapper.panel:SetAnchor(TOPLEFT, btg.frames[i].panels[panelIndex - btg.savedVars.maxRows].panel, TOPRIGHT, 0, 0)
+                        end
 
-                    if (panelIndex == 1) then
-                        btg.frames[i].panels[panelIndex].panel:SetAnchor(TOPLEFT, btgFrame, TOPLEFT, 0, 0)
-                    elseif (panelIndex <= btg.savedVars.maxRows) then
-                        btg.frames[i].panels[panelIndex].panel:SetAnchor(TOPLEFT, btg.frames[i].panels[panelIndex - 1].panel, BOTTOMLEFT, 0, 0)
-                    else
-                        btg.frames[i].panels[panelIndex].panel:SetAnchor(TOPLEFT, btg.frames[i].panels[panelIndex - btg.savedVars.maxRows].panel, TOPRIGHT, 0, 0)
+                        panelWrapper.panel:SetHidden(false)
+
+                        btg.UpdateStatus(i, unitTag)
+                        btg.UpdateRange(i, panelIndex, IsUnitInGroupSupportRange(unitTag))
+
+                        panelIndex = panelIndex + 1
                     end
-
-                    btg.frames[i].panels[panelIndex].panel:SetHidden(btg.savedVars.minimalMode)
-                else
-                    btg.frames[i].panels[panelIndex].panel:SetAnchor(TOPLEFT, btgFrame, TOPLEFT, 0, 0)
-                    btg.frames[i].panels[panelIndex].panel:SetHidden(true)
                 end
-                panelIndex = panelIndex + 1
             end
         end
     end
 end
 
-function btg.UpdateStatus( buffIndex, unitTag )
+function btg.UpdateStatus(buffIndex, unitTag)
     local unit = btg.units[unitTag]
     local buffData = unit.buffs[buffIndex]
     local panel = btg.frames[buffIndex].panels[unit.panelId]
+    if not panel then return end
     local now = GetFrameTimeMilliseconds() / 1000
 
-    if( buffData.endTime ) then
+    if (buffData.endTime) then
         local buffRemaining = buffData.endTime - now
 
         local startR, startG, startB = btg.savedVars.startR, btg.savedVars.startG, btg.savedVars.startB
@@ -297,17 +326,17 @@ function btg.UpdateStatus( buffIndex, unitTag )
 
         local progress = btg.savedVars.gradientMode and btgUtil.Clamp(1 - buffRemaining / buffData.buffDuration, 0, 1) or 0
         local r, g, b = (btg.savedVars.gradientMode and btgUtil.Interpolate(startR, endR, progress) or startR) / 255,
-                        (btg.savedVars.gradientMode and btgUtil.Interpolate(startG, endG, progress) or startG) / 255,
-                        (btg.savedVars.gradientMode and btgUtil.Interpolate(startB, endB, progress) or startB) / 255
+            (btg.savedVars.gradientMode and btgUtil.Interpolate(startG, endG, progress) or startG) / 255,
+            (btg.savedVars.gradientMode and btgUtil.Interpolate(startB, endB, progress) or startB) / 255
 
-        if ( buffRemaining > 0 ) then
+        if (buffRemaining > 0) then
             panel.stat:SetText(string.format("%.1f", buffRemaining))
             if (unit.self) then
-                panel.bg:SetCenterColor(r, g, b, 1-0.4*progress)
+                panel.bg:SetCenterColor(r, g, b, 1 - 0.4 * progress)
             else
-                panel.bg:SetCenterColor(r, g, b, 0.8-0.5*progress)
+                panel.bg:SetCenterColor(r, g, b, 0.8 - 0.5 * progress)
             end
-        elseif ( buffData.endTime == -1 ) then 
+        elseif (buffData.endTime == -1) then
             panel.stat:SetText("")
             if (unit.self) then
                 panel.bg:SetCenterColor(r, g, b, 1)
@@ -317,21 +346,20 @@ function btg.UpdateStatus( buffIndex, unitTag )
         else
             panel.bg:SetCenterColor(0, 0, 0, 0.5)
             panel.stat:SetText("0")
-            if(not buffData.hasBuff) then
+            if (not buffData.hasBuff) then
                 buffData.endTime = nil
             end
         end
     end
 end
 
-function btg.UpdatePercent( buffIndex, unitsWithBuff, minBuffDuration, minBuffEndTime )
-    _G["btgFrame"..buffIndex.."Percent"]:SetText(string.format("%i%%", unitsWithBuff * 100 / btg.groupSize))
-    _G["btgFrame"..buffIndex.."MinimalBackdrop"]:SetCenterColor(0, 0, 0, 0.5)
+function btg.UpdatePercent(buffIndex, unitsWithBuff, minBuffDuration, minBuffEndTime)
+    _G["btgFrame" .. buffIndex .. "Percent"]:SetText(string.format("%i%%", unitsWithBuff * 100 / btg.groupSize))
+    _G["btgFrame" .. buffIndex .. "MinimalBackdrop"]:SetCenterColor(0, 0, 0, 0.5)
 
     local now = GetFrameTimeMilliseconds() / 1000
 
-    if( minBuffEndTime ) then
-        
+    if (minBuffEndTime) then
         local buffRemaining = minBuffEndTime - now
 
         local startR, startG, startB = btg.savedVars.startR, btg.savedVars.startG, btg.savedVars.startB
@@ -339,26 +367,27 @@ function btg.UpdatePercent( buffIndex, unitsWithBuff, minBuffDuration, minBuffEn
 
         local progress = btg.savedVars.gradientMode and btgUtil.Clamp(1 - buffRemaining / minBuffDuration, 0, 1) or 0
         local r, g, b = (btg.savedVars.gradientMode and btgUtil.Interpolate(startR, endR, progress) or startR) / 255,
-                        (btg.savedVars.gradientMode and btgUtil.Interpolate(startG, endG, progress) or startG) / 255,
-                        (btg.savedVars.gradientMode and btgUtil.Interpolate(startB, endB, progress) or startB) / 255
+            (btg.savedVars.gradientMode and btgUtil.Interpolate(startG, endG, progress) or startG) / 255,
+            (btg.savedVars.gradientMode and btgUtil.Interpolate(startB, endB, progress) or startB) / 255
 
-        if ( buffRemaining > 0 ) then 
-            _G["btgFrame"..buffIndex.."MinimalBackdrop"]:SetCenterColor(r, g, b, 1-0.4*progress)
-        elseif ( minBuffEndTime == -1) then
-            _G["btgFrame"..buffIndex.."MinimalBackdrop"]:SetCenterColor(r, g, b, 1)
+        if (buffRemaining > 0) then
+            _G["btgFrame" .. buffIndex .. "MinimalBackdrop"]:SetCenterColor(r, g, b, 1 - 0.4 * progress)
+        elseif (minBuffEndTime == -1) then
+            _G["btgFrame" .. buffIndex .. "MinimalBackdrop"]:SetCenterColor(r, g, b, 1)
         else
-            _G["btgFrame"..buffIndex.."Percent"]:SetText(string.format("%i%%", 0))
-            _G["btgFrame"..buffIndex.."MinimalBackdrop"]:SetCenterColor(0, 0, 0, 0.5)
+            _G["btgFrame" .. buffIndex .. "Percent"]:SetText(string.format("%i%%", 0))
+            _G["btgFrame" .. buffIndex .. "MinimalBackdrop"]:SetCenterColor(0, 0, 0, 0.5)
         end
     end
-
 end
 
-function btg.UpdateRange( buffIndex, panelId, status )
+function btg.UpdateRange(buffIndex, panelId, status)
+    local panelWrapper = btg.frames[buffIndex].panels[panelId]
+    if not panelWrapper then return end
     if (status) then
-        btg.frames[buffIndex].panels[panelId].panel:SetAlpha(1)
+        panelWrapper.panel:SetAlpha(1)
     else
-        btg.frames[buffIndex].panels[panelId].panel:SetAlpha(0.5)
+        panelWrapper.panel:SetAlpha(0.5)
     end
 end
 
